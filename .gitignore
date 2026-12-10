@@ -1,0 +1,9 @@
+node_modules/
+.expo/
+.test-dist/
+ios/
+android/
+build/
+Payload/
+*.ipa
+.DS_Store
