@@ -14,7 +14,7 @@ jobs:
     # macos-26 ships Xcode 26, which Expo SDK 54 / React Native 0.81 expects.
     # If this runner label is unavailable on your plan, macos-15 with the
     # newest Xcode selected below is the fallback (may fail on SDK checks).
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 60
     steps:
       - name: Checkout
