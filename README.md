@@ -105,3 +105,5 @@ npm start           # خادم تطوير (يحتاج نسخة تطوير مبن
 - `.github/workflows/build-unsigned-ipa.yml` — بناء IPA غير موقّع للتوقيع بشهادة بلس.
 
 بيانات الخرائط © مساهمو OpenStreetMap. صور القمر الصناعي من Esri، والتضاريس من OpenTopoMap.
+
+<!-- CI build trigger: unsigned IPA -->
