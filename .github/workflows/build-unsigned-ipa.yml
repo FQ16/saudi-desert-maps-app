@@ -1,0 +1,93 @@
+name: Build unsigned IPA (for Plus certificate signing)
+
+# Builds an UNSIGNED .ipa on a GitHub macOS runner so it can be signed
+# afterwards with a "Plus" certificate in ESign / Scarlet / similar tools.
+# Run it manually from the Actions tab (workflow_dispatch).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build-ipa:
+    # macos-26 ships Xcode 26, which Expo SDK 54 / React Native 0.81 expects.
+    # If this runner label is unavailable on your plan, macos-15 with the
+    # newest Xcode selected below is the fallback (may fail on SDK checks).
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select newest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app || true
+          LATEST_XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
+          echo "Using $LATEST_XCODE"
+          sudo xcode-select -s "$LATEST_XCODE"
+          xcodebuild -version
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck and unit tests
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Generate icon assets
+        run: python3 scripts/generate-icons.py
+
+      - name: Expo prebuild (iOS)
+        run: npx expo prebuild --platform ios --no-install
+
+      - name: Pod install
+        working-directory: ios
+        run: pod install
+
+      - name: Build unsigned app for iPhone (Release)
+        run: |
+          WORKSPACE=$(ls -d ios/*.xcworkspace | head -n 1)
+          SCHEME=$(basename "$WORKSPACE" .xcworkspace)
+          echo "Workspace: $WORKSPACE"
+          echo "Scheme: $SCHEME"
+          xcodebuild \
+            -workspace "$WORKSPACE" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_IDENTITY="" \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          APP_PATH=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -n 1)
+          if [ -z "$APP_PATH" ]; then
+            echo "No .app found in build products" >&2
+            find build -name "*.app" >&2 || true
+            exit 1
+          fi
+          echo "App: $APP_PATH"
+          rm -rf Payload SaudiDesertMaps-unsigned.ipa
+          mkdir Payload
+          cp -R "$APP_PATH" Payload/
+          zip -qry SaudiDesertMaps-unsigned.ipa Payload
+          ls -lh SaudiDesertMaps-unsigned.ipa
+          unzip -l SaudiDesertMaps-unsigned.ipa | head -n 20
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SaudiDesertMaps-unsigned-ipa
+          path: SaudiDesertMaps-unsigned.ipa
+          if-no-files-found: error
