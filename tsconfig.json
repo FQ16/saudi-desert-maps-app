@@ -1,0 +1,1 @@
+{"compilerOptions":{"forceConsistentCasingInFileNames":true,"skipLibCheck":true,"strict":true},"exclude":["node_modules",".test-dist"],"extends":"expo/tsconfig.base","include":["**/*.ts","**/*.tsx"]}

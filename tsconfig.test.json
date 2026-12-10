@@ -1,0 +1,1 @@
+{"compilerOptions":{"esModuleInterop":true,"module":"commonjs","moduleResolution":"node","outDir":".test-dist","rootDir":".","skipLibCheck":true,"strict":true,"target":"ES2022","types":["node"]},"include":["src/lib/geo.ts","src/lib/gpx.ts","src/lib/trackFilter.ts","src/lib/types.ts","__tests__/**/*.ts"]}
